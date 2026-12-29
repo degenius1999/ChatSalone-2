@@ -1,0 +1,77 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: chatsalone_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chatsalone}
+      POSTGRES_USER: ${POSTGRES_USER:-chatsalone_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_strong_db_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-chatsalone_admin} -d ${POSTGRES_DB:-chatsalone}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - chatsalone_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: chatsalone_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - chatsalone_net
+
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    container_name: chatsalone_coturn
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - "-n"
+      - "--log-file=stdout"
+      - "--listening-port=${TURN_PORT:-3478}"
+      - "--tls-listening-port=${TURN_TLS_PORT:-5349}"
+      - "--listening-ip=0.0.0.0"
+      - "--use-auth-secret"
+      - "--static-auth-secret=${TURN_SHARED_SECRET:-change_me_to_a_strong_turn_shared_secret}"
+      - "--realm=${TURN_REALM:-chatsalone.com}"
+      - "--min-port=49152"
+      - "--max-port=65535"
+      - "--no-cli"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: chatsalone_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - chatsalone_net
+
+volumes:
+  pgdata:
+  redisdata:
+
+networks:
+  chatsalone_net:
+    driver: bridge

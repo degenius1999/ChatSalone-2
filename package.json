@@ -1,0 +1,17 @@
+{
+  "name": "chatsalone",
+  "version": "1.0.0",
+  "description": "ChatSalone messaging platform — Developed by Hassan M. Fofanah (Skoolbwoy)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1",
+    "redis": "^4.7.0",
+    "ws": "^8.18.0"
+  }
+}
